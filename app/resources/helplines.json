@@ -1,0 +1,26 @@
+{
+  "default": [
+    {
+      "label": "If you are in immediate danger",
+      "message": "Call your local emergency number right now."
+    }
+  ],
+  "CA": [
+    {
+      "label": "Talk Suicide Canada (bilingual)",
+      "message": "Call or text 9-8-8 (24/7)."
+    }
+  ],
+  "US": [
+    {
+      "label": "988 Suicide & Crisis Lifeline",
+      "message": "Call or text 9-8-8 (24/7)."
+    }
+  ],
+  "IN": [
+    {
+      "label": "Aasra",
+      "message": "Call 91-9820466726."
+    }
+  ]
+}
