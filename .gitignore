@@ -1,0 +1,16 @@
+# Python
+.venv/
+__pycache__/
+*.pyc
+
+# VS Code
+.vscode/
+
+# Model/Index caches
+app/data/index/
+huggingface/
+cache/
+tmp/
+
+# Env
+.env
