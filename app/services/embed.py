@@ -1,18 +1,19 @@
-import os
-import faiss
-import json
-import numpy as np
-from typing import List, Tuple, Dict
+import os, json, numpy as np
+from typing import List, Dict, Tuple
 from sentence_transformers import SentenceTransformer
+from sklearn.neighbors import NearestNeighbors
+import joblib
 
 INDEX_DIR = os.path.join("app", "data", "index")
-INDEX_PATH = os.path.join(INDEX_DIR, "faiss.index")
-META_PATH  = os.path.join(INDEX_DIR, "metadata.json")
+VEC_PATH  = os.path.join(INDEX_DIR, "embeddings.npy")
+META_PATH = os.path.join(INDEX_DIR, "metadata.json")
+KNN_PATH  = os.path.join(INDEX_DIR, "knn.pkl")
+
 EMBEDDING_MODEL_NAME = os.getenv("HF_EMBED_MODEL", "sentence-transformers/all-MiniLM-L6-v2")
 
-_model = None
-_index = None
-_meta  = None
+_model: SentenceTransformer | None = None
+_knn: NearestNeighbors | None = None
+_meta: List[Dict] | None = None
 
 def get_model() -> SentenceTransformer:
     global _model
@@ -20,35 +21,45 @@ def get_model() -> SentenceTransformer:
         _model = SentenceTransformer(EMBEDDING_MODEL_NAME)
     return _model
 
-def load_index() -> Tuple[faiss.IndexFlatIP, List[Dict]]:
-    global _index, _meta
-    if _index is None:
-        if not (os.path.exists(INDEX_PATH) and os.path.exists(META_PATH)):
-            raise RuntimeError("Index not found. Run scripts/ingest.py first to build the FAISS index.")
-        _index = faiss.read_index(INDEX_PATH)
+def load_index() -> Tuple[NearestNeighbors, List[Dict]]:
+    """Loads KNN index and metadata built by scripts/ingest.py"""
+    global _knn, _meta
+    if _knn is None or _meta is None:
+        if not (os.path.exists(KNN_PATH) and os.path.exists(META_PATH)):
+            raise RuntimeError("Index not found. Run: python scripts\\ingest.py")
+        _knn  = joblib.load(KNN_PATH)
         with open(META_PATH, "r", encoding="utf-8") as f:
             _meta = json.load(f)
-    return _index, _meta
+    return _knn, _meta  # type: ignore
 
 def embed_texts(texts: List[str]) -> np.ndarray:
     model = get_model()
     emb = model.encode(texts, normalize_embeddings=True, show_progress_bar=False)
-    return np.array(emb, dtype="float32")
+    return np.asarray(emb, dtype="float32")
 
 def search(query: str, top_k: int = 5) -> List[Dict]:
-    index, meta = load_index()
+    knn, meta = load_index()
     q_emb = embed_texts([query])
-    D, I = index.search(q_emb, top_k)
-    results = []
-    for score, idx in zip(D[0], I[0]):
-        if idx == -1:
-            continue
-        m = meta[idx]
+
+    # Cap neighbors safely
+    n_samples_meta = len(meta)
+    n_samples_fit = getattr(knn, "n_samples_fit_", n_samples_meta)
+    safe_k = min(top_k, n_samples_meta, n_samples_fit)
+
+    if safe_k <= 0:
+        return []
+
+    distances, indices = knn.kneighbors(q_emb, n_neighbors=safe_k, return_distance=True)
+
+    results: List[Dict] = []
+    for d, idx in zip(distances[0], indices[0]):
+        m = meta[int(idx)]
+        sim = float(1.0 - float(d))
         results.append({
             "source_id": str(idx),
             "title": m["title"],
             "path": m["path"],
             "text": m["text"],
-            "score": float(score),
+            "score": sim
         })
     return results

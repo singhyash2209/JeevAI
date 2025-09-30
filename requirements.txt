@@ -9,8 +9,6 @@ streamlit==1.38.0
 transformers==4.44.2
 sentence-transformers==3.0.1
 
-# We'll install torch separately for CPU to avoid wheel issues on 3.13
-faiss-cpu==1.8.0.post1
 scikit-learn==1.5.2
 numpy==2.1.1
 pandas==2.2.3

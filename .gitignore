@@ -1,16 +1,24 @@
 # Python
-.venv/
 __pycache__/
 *.pyc
+*.pyo
+*.pyd
+*.pkl
+*.log
 
-# VS Code
-.vscode/
+# Virtual environment
+.venv/
+env/
+venv/
 
-# Model/Index caches
+# Data & models
 app/data/index/
-huggingface/
-cache/
-tmp/
+app/data/corpus/*.pdf
+app/data/corpus/*.txt
+app/data/corpus/*.docx
+*.npy
+*.json
 
-# Env
-.env
+# OS
+.DS_Store
+Thumbs.db
