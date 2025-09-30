@@ -8,31 +8,22 @@ PERSONA_PATH = os.path.join("app", "resources", "persona.md")
 with open(PERSONA_PATH, "r", encoding="utf-8") as f:
     _persona = f.read().strip()
 
-TEMPLATE = """You are JeevAI.
+TEMPLATE = """You are JeevAI, a warm mental health companion.
+ROLE: empathetic, supportive, never diagnostic.
+TASK: reply in simple, clear language with practical steps.
+Always end with 3 next steps.
 
-ROLE & TONE:
-{persona}
-
-TASK:
-Given the user's message and the retrieved context (from evidence docs), respond with empathy and practical steps.
-- DO NOT diagnose or make clinical claims.
-- Prefer short sentences and simple language.
-- Use citations like [1], [2] that refer to the numbered context.
-- End with exactly 3 concrete next steps.
-- If the context is not enough, say what you don't know and suggest where to look.
-- If user asks harmful or crisis content, defer to safety handler (handled elsewhere).
-
-CONTEXT (numbered evidence):
+Evidence you can use:
 {context}
 
-USER:
+User:
 {user}
 
-FORMAT (use these section headers):
-1) Acknowledgement:
-2) What I'm hearing:
-3) Guidance (with brief technique names + citations):
-4) Next 3 steps:
+Reply format:
+1) Acknowledgement
+2) What I'm hearing
+3) Guidance (with short technique names + [citations])
+4) Next 3 steps
 """
 
 def build_context(chunks: List[Dict]) -> str:
@@ -48,7 +39,6 @@ def answer(user_msg: str, top_k: int = 5) -> Tuple[str, List[Dict]]:
     if max_docs == 0:
         return "I couldn’t find anything in my knowledge base.", []
 
-    # Clamp request BEFORE calling search
     requested = top_k * 2
     safe_k = min(requested, max_docs)
 
@@ -63,7 +53,7 @@ def answer(user_msg: str, top_k: int = 5) -> Tuple[str, List[Dict]]:
 
     prompt = TEMPLATE.format(
         persona=_persona,
-        context=build_context(hits) if hits else "(no usable context found)",
+        context=build_context(hits) if hits else "(no context found)",
         user=user_msg
     )
     reply = generate(prompt)

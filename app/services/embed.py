@@ -22,7 +22,6 @@ def get_model() -> SentenceTransformer:
     return _model
 
 def load_index() -> Tuple[NearestNeighbors, List[Dict]]:
-    """Loads KNN index and metadata built by scripts/ingest.py"""
     global _knn, _meta
     if _knn is None or _meta is None:
         if not (os.path.exists(KNN_PATH) and os.path.exists(META_PATH)):
@@ -41,7 +40,6 @@ def search(query: str, top_k: int = 5) -> List[Dict]:
     knn, meta = load_index()
     q_emb = embed_texts([query])
 
-    # Cap neighbors safely
     n_samples_meta = len(meta)
     n_samples_fit = getattr(knn, "n_samples_fit_", n_samples_meta)
     safe_k = min(top_k, n_samples_meta, n_samples_fit)
